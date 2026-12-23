@@ -1,0 +1,30 @@
+name: build
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Forge project
+        run: |
+          curl -fLo mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.0/forge-1.20.1-47.4.0-mdk.zip
+          unzip -q mdk.zip -d mod
+          rm -rf mod/src
+          unzip -q rust_frontier.zip 'src/*' -d mod
+          sed -i 's/^mod_id=.*/mod_id=rustfrontier/' mod/gradle.properties
+          sed -i 's/^mod_name=.*/mod_name=Rust Frontier/' mod/gradle.properties
+          sed -i 's/^mod_group_id=.*/mod_group_id=com.rustfrontier/' mod/gradle.properties
+      - name: Build
+        working-directory: mod
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-frontier-jar
+          path: mod/build/libs/*.jar
